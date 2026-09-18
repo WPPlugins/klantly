@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Klantly
  * Description: Connect your WordPress website to Klantly: chat widget, appointment booking, configurator and statistics — without copying embed codes.
- * Version:     1.3.2
+ * Version:     1.3.3
  * Author:      Klantly
  * Author URI:  https://www.klantly.com
  * License:     GPLv2 or later
@@ -19,7 +19,7 @@
 
 defined('ABSPATH') || exit;
 
-define('KLANTLY_VERSION', '1.3.2');
+define('KLANTLY_VERSION', '1.3.3');
 define('KLANTLY_PLUGIN_FILE', __FILE__);
 define('KLANTLY_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('KLANTLY_PLUGIN_URL', plugin_dir_url(__FILE__));

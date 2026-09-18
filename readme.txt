@@ -4,7 +4,7 @@ Tags: crm, chat, appointment, configurator, klantly
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.2
+Stable tag: 1.3.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -99,6 +99,9 @@ Gutenberg (native blocks), Elementor, Breakdance and WPBakery Page Builder (nati
 Most settings (chat script, appointment reference, configurator forms) are retrieved automatically when you connect, and stay in sync automatically afterwards. Page-level options (which pages show the chat, language, etc.) are available under the Klantly menu in wp-admin.
 
 == Changelog ==
+
+= 1.3.3 =
+* Changed: the plugin now uses the current Klantly logo on the settings page, in the blocks and as the wp-admin menu icon.
 
 = 1.3.2 =
 * Fixed: the maximum width of the appointment booking block is now validated as a single CSS length, so no other styling can be passed along with it.

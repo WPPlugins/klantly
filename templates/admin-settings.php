@@ -59,7 +59,7 @@ $icons = [
 
         <!-- ── NOT CONNECTED: hero ── -->
         <div class="kl-connect-card">
-            <img src="<?php echo esc_url(KLANTLY_PLUGIN_URL . 'assets/images/klantly-mark.svg'); ?>"
+            <img src="<?php echo esc_url(KLANTLY_PLUGIN_URL . 'assets/images/klantly-mark.png'); ?>"
                  alt="Klantly" class="kl-connect-logo">
             <h2><?php esc_html_e('Connect your website to Klantly', 'klantly'); ?></h2>
             <p><?php esc_html_e('Click the button below, log in to Klantly and grant access. Everything is configured automatically.', 'klantly'); ?></p>
@@ -80,10 +80,10 @@ $icons = [
 
         <!-- ── CONNECTED: header/status bar ── -->
         <div class="kl-status-card">
-            <img src="<?php echo esc_url(!empty($company['logo_url']) ? $company['logo_url'] : KLANTLY_PLUGIN_URL . 'assets/images/klantly-mark.svg'); ?>"
+            <img src="<?php echo esc_url(!empty($company['logo_url']) ? $company['logo_url'] : KLANTLY_PLUGIN_URL . 'assets/images/klantly-mark.png'); ?>"
                  alt="<?php echo esc_attr($company['name'] ?? 'Klantly'); ?>"
                  class="kl-company-logo"
-                 onerror="this.src='<?php echo esc_js(KLANTLY_PLUGIN_URL . 'assets/images/klantly-mark.svg'); ?>'">
+                 onerror="this.src='<?php echo esc_js(KLANTLY_PLUGIN_URL . 'assets/images/klantly-mark.png'); ?>'">
 
             <div class="kl-status-info">
                 <div class="kl-company-name"><?php echo esc_html($company['name'] ?? 'Klantly'); ?></div>

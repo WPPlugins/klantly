@@ -299,7 +299,7 @@ class Klantly_Plugin {
         $appt_ref     = get_option('klantly_appt_reference',        '');
 
         wp_localize_script('klantly-blocks', 'klantlyBlocks', [
-            'logoUrl'  => KLANTLY_PLUGIN_URL . 'assets/images/klantly-mark.svg',
+            'logoUrl'  => KLANTLY_PLUGIN_URL . 'assets/images/klantly-mark.png',
             'forms'    => json_decode($forms_json,    true) ?: [],
             'catalogs' => json_decode($catalogs_json, true) ?: [],
             'widget'   => json_decode($widget_json,   true) ?: null,

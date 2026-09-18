@@ -21,11 +21,17 @@ class Klantly_Settings {
     }
 
     public function add_menu(): void {
-        // Path-based SVG — <text> elements don't render in CSS background-image SVGs (Chrome)
+        // Path-based SVG — <text> elements don't render in CSS background-image SVGs (Chrome).
+        // The four blocks of the Klantly mark, monochrome: WordPress recolours the fill
+        // to match the admin colour scheme. The round stroke softens the corners like the logo.
         $icon = 'data:image/svg+xml;base64,' . base64_encode(
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">' .
-            '<path fill="black" d="M5 2h3.5v8L14 2h4.5L12 11l7 11h-4.5L9 13v9H5V2z"/>' .
-            '</svg>'
+            '<g fill="black" stroke="black" stroke-width="0.8" stroke-linejoin="round">' .
+            '<path d="M2.5 4.4H11L2.7 12.6z"/>' .
+            '<path d="M8.7 10.7L14.9 4.2H21.6L15.5 10.7z"/>' .
+            '<path d="M2.5 16.4L6.9 12.1H14L6.6 19.8H2.5z"/>' .
+            '<path d="M11.6 17.2L15 13.8L21.6 19.6L21.4 19.8H14z"/>' .
+            '</g></svg>'
         );
 
         // Below Settings (80), with a decimal so we don't land on the exact
