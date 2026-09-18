@@ -1,0 +1,18 @@
+{# De keuze is "form:{id}" of "catalog:{id}" — hetzelfde waardeformaat als de
+   shortcode, de Gutenberg-blokken, Elementor en WPBakery. De runtime
+   (embed-runtime.js) wordt server-side ge-enqueued zodra dit element op de
+   pagina staat; zie Klantly_Breakdance::detect_elements_on_page(). #}
+{% set parts = (content.element.item|default(''))|split(':', 2) %}
+{% set kind = parts[0]|default('') %}
+{% set id = parts[1]|default('') %}
+{% if id %}
+    <div class="klantly-embed">
+        <div
+            {% if kind == 'catalog' %}data-form-catalog="{{ id }}"{% else %}data-form-id="{{ id }}"{% endif %}
+            {% if content.element.language|default('') %}data-language="{{ content.element.language }}"{% endif %}
+            {% if content.element.show_reviews|default(false) %}data-show-reviews="1"{% endif %}
+            {% if content.element.show_menu|default(false) %}data-show-menu="1"{% endif %}
+            {% if content.element.show_footer|default(false) %}data-show-footer="1"{% endif %}
+        ></div>
+    </div>
+{% endif %}

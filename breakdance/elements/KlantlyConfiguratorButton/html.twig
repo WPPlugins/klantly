@@ -1,0 +1,27 @@
+{# Zelfde opbouw als Klantly_Configurator::render_button(): een knop plus een
+   verborgen schermvullende overlay met daarin een gewone inline embed. De CSS en
+   de open/sluit-JS worden server-side geprint (maybe_inject_button_assets), en de
+   knop vuurt hetzelfde 'nw-configurator-popup'-event als de widget-popup zodat de
+   chatknop op mobiel wijkt.
+
+   Het overlay-id is afgeleid van het gekozen element in plaats van willekeurig:
+   Twig kan geen PHP aanroepen, en één knop per formulier per pagina is de
+   realistische situatie. #}
+{% set parts = (content.element.item|default(''))|split(':', 2) %}
+{% set kind = parts[0]|default('') %}
+{% set id = parts[1]|default('') %}
+{% if id %}
+    {% set overlay_id = 'klantly-cfg-overlay-' ~ kind ~ '-' ~ id %}
+    <button type="button" class="klantly-cfg-button" data-klantly-open="{{ overlay_id }}">
+        {{ content.element.text|default('')|trim ?: 'Configure and get a quote' }}
+    </button>
+    <div class="klantly-embed klantly-cfg-overlay" id="{{ overlay_id }}" hidden>
+        <div class="klantly-cfg-overlay-inner">
+            <button type="button" class="klantly-cfg-close" aria-label="Close">&times;</button>
+            <div
+                {% if kind == 'catalog' %}data-form-catalog="{{ id }}"{% else %}data-form-id="{{ id }}"{% endif %}
+                {% if content.element.language|default('') %}data-language="{{ content.element.language }}"{% endif %}
+            ></div>
+        </div>
+    </div>
+{% endif %}
