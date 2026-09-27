@@ -25,6 +25,9 @@ class Klantly_Connection {
     /** Fingerprint of the last stored widget config — cache purges only on change. */
     private const FINGERPRINT_OPTION = 'klantly_connection_fingerprint';
 
+    /** Toegestane plaatsen voor een zwevende knop (servicewidget). */
+    public const WIDGET_POSITIONS = ['bottom-right', 'bottom-left', 'top-right', 'top-left'];
+
     /** Na een mislukte refresh even niet opnieuw proberen (houdt admin-pagina's snel). */
     private const BACKOFF_KEY = 'klantly_refresh_backoff';
     private const BACKOFF_TTL = 2 * MINUTE_IN_SECONDS;
@@ -41,6 +44,8 @@ class Klantly_Connection {
         'chat_widget.hash'                     => 'klantly_chat_hash',
         'appointment_widget.script_url'        => 'klantly_appt_script_url',
         'appointment_widget.widget_reference'  => 'klantly_appt_reference',
+        'service_widget.script_url'            => 'klantly_service_script_url',
+        'service_widget.widget_reference'      => 'klantly_service_reference',
         'tracking_token'                       => 'klantly_tracking_token',
     ];
 
@@ -272,6 +277,17 @@ class Klantly_Connection {
         // controlled entirely from Klantly — the plugin just follows it.
         update_option('klantly_appt_enabled', !empty($data['appointment_widget']['enabled']) ? '1' : '0', false);
 
+        // Servicewidget: de positie en de knopschakelaar zitten bij dit blok niet in
+        // een eigen `config`-object maar los in de payload, dus die stellen we hier
+        // samen tot dezelfde soort optie als klantly_appt_config.
+        if (isset($data['service_widget']) && is_array($data['service_widget'])) {
+            update_option('klantly_service_config', wp_json_encode([
+                'position'      => $data['service_widget']['position'] ?? 'bottom-right',
+                'popup_enabled' => !isset($data['service_widget']['popup_enabled']) || !empty($data['service_widget']['popup_enabled']),
+            ]), false);
+            update_option('klantly_service_enabled', !empty($data['service_widget']['enabled']) ? '1' : '0', false);
+        }
+
         if (!empty($data['configurator']['forms'])) {
             update_option('klantly_configurator_forms', wp_json_encode($data['configurator']['forms']), false);
         }
@@ -288,6 +304,7 @@ class Klantly_Connection {
         $fingerprint = md5(wp_json_encode([
             $data['chat_widget'] ?? null,
             $data['appointment_widget'] ?? null,
+            $data['service_widget'] ?? null,
             $data['configurator'] ?? null,
             $data['tracking_token'] ?? null,
         ]));
@@ -317,6 +334,27 @@ class Klantly_Connection {
         }
         if (isset($data['appointment_widget']['booking_url'])) {
             $data['appointment_widget']['booking_url'] = esc_url_raw((string) $data['appointment_widget']['booking_url'], ['http', 'https']);
+        }
+
+        // Servicewidget: dezelfde behandeling als de afspraakwidget. De referentie
+        // is een publieke sleutel van 64 hex-tekens (sha256) en wordt daarom op dat
+        // formaat gecontroleerd in plaats van alleen ontdaan van markup — hij komt
+        // ook uit het browser-fallback-blob en landt in een data-attribuut.
+        if (isset($data['service_widget']['script_url'])) {
+            $data['service_widget']['script_url'] = self::allowed_remote_url($data['service_widget']['script_url']);
+        }
+        if (isset($data['service_widget']['widget_reference'])) {
+            $reference = strtolower(trim(sanitize_text_field((string) $data['service_widget']['widget_reference'])));
+            $data['service_widget']['widget_reference'] = preg_match('/^[a-f0-9]{16,64}$/', $reference) ? $reference : '';
+        }
+        if (isset($data['service_widget']['position'])) {
+            $position = sanitize_text_field((string) $data['service_widget']['position']);
+            $data['service_widget']['position'] = in_array($position, self::WIDGET_POSITIONS, true) ? $position : 'bottom-right';
+        }
+        foreach (['enabled', 'popup_enabled'] as $flag) {
+            if (isset($data['service_widget'][$flag])) {
+                $data['service_widget'][$flag] = (bool) $data['service_widget'][$flag];
+            }
         }
         if (isset($data['tracking_token'])) {
             $data['tracking_token'] = sanitize_text_field((string) $data['tracking_token']);

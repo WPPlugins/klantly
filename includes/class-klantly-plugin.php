@@ -33,6 +33,7 @@ class Klantly_Plugin {
         require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-settings.php';
         require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-chat-widget.php';
         require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-appointment.php';
+        require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-service.php';
         require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-configurator.php';
         require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-tracker.php';
         require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-stats-widget.php';
@@ -42,6 +43,7 @@ class Klantly_Plugin {
         new Klantly_Settings();
         new Klantly_Chat_Widget();
         new Klantly_Appointment();  // registers wp_footer hook for the floating booking button
+        new Klantly_Service();      // registers wp_footer hook for the floating service-request button
         new Klantly_Configurator(); // registers wp_footer hook for embed-runtime.js
         new Klantly_Tracker();
         new Klantly_Stats_Widget();
@@ -71,7 +73,8 @@ class Klantly_Plugin {
     private function page_has_klantly_output(): bool {
         return Klantly_Chat_Widget::is_injected()
             || Klantly_Configurator::has_output()
-            || Klantly_Appointment::has_output();
+            || Klantly_Appointment::has_output()
+            || Klantly_Service::has_output();
     }
 
     /**
@@ -198,9 +201,10 @@ class Klantly_Plugin {
         ?>
         /* Klantly: chat widget — baseline high z-index */
         [class*="nw-chat"] { z-index: 2147483636 !important; }
-        /* Klantly: configurator / appointment widgets always above chat */
+        /* Klantly: configurator / appointment / service widgets always above chat */
         .nw-widget-root, .nw-cfg-host,
-        .nw-appointment-wrapper, .nw-appointment-btn, #nw-appointment-widget {
+        .nw-appointment-wrapper, .nw-appointment-btn, #nw-appointment-widget,
+        #nw-service-widget {
             z-index: 2147483640 !important;
         }
         <?php
@@ -261,6 +265,7 @@ class Klantly_Plugin {
 
     private function register_shortcodes(): void {
         add_shortcode('klantly_appointment', ['Klantly_Appointment', 'shortcode']);
+        add_shortcode('klantly_service', ['Klantly_Service', 'shortcode']);
         add_shortcode('klantly_configurator', ['Klantly_Configurator', 'shortcode']);
         add_shortcode('klantly_configurator_button', ['Klantly_Configurator', 'shortcode_button']);
         add_shortcode('klantly_chat', [$this, 'shortcode_chat']);
@@ -297,6 +302,8 @@ class Klantly_Plugin {
         $widget_json  = get_option('klantly_configurator_widget',   '{}');
         $appt_cfg     = get_option('klantly_appt_config',           '{}');
         $appt_ref     = get_option('klantly_appt_reference',        '');
+        $svc_cfg      = get_option('klantly_service_config',        '{}');
+        $svc_ref      = get_option('klantly_service_reference',     '');
 
         wp_localize_script('klantly-blocks', 'klantlyBlocks', [
             'logoUrl'  => KLANTLY_PLUGIN_URL . 'assets/images/klantly-mark.png',
@@ -307,6 +314,11 @@ class Klantly_Plugin {
                 'reference'   => $appt_ref,
                 'config'      => json_decode($appt_cfg, true) ?: (object)[],
                 'defaultLang' => get_option('klantly_appointment_default_lang', 'auto'),
+            ],
+            'service'  => [
+                'reference'   => $svc_ref,
+                'config'      => json_decode($svc_cfg, true) ?: (object)[],
+                'defaultLang' => get_option('klantly_service_default_lang', 'auto'),
             ],
             'i18n'     => $this->block_strings(),
         ]);
@@ -325,6 +337,16 @@ class Klantly_Plugin {
             'attributes'      => [
                 // Inline only — language and the floating button are plugin-wide settings.
                 'max_width' => ['type' => 'string', 'default' => '100%'],
+            ],
+        ]);
+
+        register_block_type('klantly/service-widget', [
+            'editor_script'   => 'klantly-blocks',
+            'render_callback' => ['Klantly_Service', 'render_block'],
+            'attributes'      => [
+                // Inline only — language and the floating button are plugin-wide settings.
+                'max_width' => ['type' => 'string', 'default' => ''],
+                'align'     => ['type' => 'string', 'default' => ''],
             ],
         ]);
 
@@ -367,6 +389,14 @@ class Klantly_Plugin {
             'apptMaxWidth'     => __('Maximum width', 'klantly'),
             /* translators: %s: language code or "auto" */
             'apptNote'         => __('Places the booking form here. The floating button is managed in the plugin settings. Language setting: %s.', 'klantly'),
+            'svcTitle'         => __('Service requests', 'klantly'),
+            'svcSettings'      => __('Settings', 'klantly'),
+            'svcMaxWidth'      => __('Maximum width', 'klantly'),
+            'svcAlign'         => __('Alignment', 'klantly'),
+            'svcAlignCenter'   => __('Centered', 'klantly'),
+            'svcAlignLeft'     => __('Left', 'klantly'),
+            /* translators: %s: language code or "auto" */
+            'svcNote'          => __('Places the service-request form here. The floating button is managed in Klantly. Language setting: %s.', 'klantly'),
             'cfgTitle'         => __('Configurator', 'klantly'),
             'cfgChoose'        => __('Choose an element', 'klantly'),
             'cfgChooseOption'  => __('— Choose an element —', 'klantly'),

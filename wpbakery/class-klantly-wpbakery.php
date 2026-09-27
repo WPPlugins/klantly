@@ -22,6 +22,7 @@ class Klantly_WPBakery {
         }
 
         self::map_appointment();
+        self::map_service();
         self::map_configurator();
         self::map_configurator_button();
         self::map_chat();
@@ -45,6 +46,38 @@ class Klantly_WPBakery {
                         __('For example 100%% or 640px. Language setting: %s.', 'klantly'),
                         strtoupper((string) get_option('klantly_appointment_default_lang', 'auto'))
                     ),
+                ],
+            ],
+        ]);
+    }
+
+    private static function map_service(): void {
+        vc_map([
+            'name'        => __('Klantly service requests', 'klantly'),
+            'base'        => 'klantly_service',
+            'category'    => 'Klantly',
+            'icon'        => 'icon-wpb-eicon-tools',
+            'description' => __('Service request form in this spot.', 'klantly'),
+            'params'      => [
+                [
+                    'type'        => 'textfield',
+                    'heading'     => __('Maximum width', 'klantly'),
+                    'param_name'  => 'max_width',
+                    'value'       => '',
+                    'description' => sprintf(
+                        /* translators: %s: language code or "auto" */
+                        __('For example 640px or 100%%. Language setting: %s.', 'klantly'),
+                        strtoupper((string) get_option('klantly_service_default_lang', 'auto'))
+                    ),
+                ],
+                [
+                    'type'       => 'dropdown',
+                    'heading'    => __('Alignment', 'klantly'),
+                    'param_name' => 'align',
+                    'value'      => [
+                        __('Centered', 'klantly') => '',
+                        __('Left', 'klantly')     => 'left',
+                    ],
                 ],
             ],
         ]);

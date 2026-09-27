@@ -244,6 +244,9 @@ class Klantly_Configurator {
             if (strpos($haystack, 'data-appointment-widget') !== false && class_exists('Klantly_Appointment')) {
                 Klantly_Appointment::mark_needs_inline();
             }
+            if (strpos($haystack, 'data-service-widget') !== false && class_exists('Klantly_Service')) {
+                Klantly_Service::mark_needs_inline();
+            }
         }
 
         // Onze eigen Breakdance-elementen staan als element-slug in de opbouw en

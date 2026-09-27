@@ -32,6 +32,12 @@ function klantly_uninstall_site(): void {
         'klantly_appt_reference',
         'klantly_appt_config',
         'klantly_appt_enabled',
+        // Service requests
+        'klantly_service_default_lang',
+        'klantly_service_script_url',
+        'klantly_service_reference',
+        'klantly_service_config',
+        'klantly_service_enabled',
         // Configurator
         'klantly_configurator_height',
         'klantly_configurator_forms',

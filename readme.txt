@@ -1,14 +1,14 @@
 === Klantly ===
 Contributors: klantly
-Tags: crm, chat, appointment, configurator, klantly
+Tags: crm, chat, appointment, configurator, service requests
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.3
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Connect your WordPress website to Klantly: chat widget, appointment booking, configurator and statistics.
+Connect your WordPress website to Klantly: chat widget, appointment booking, service requests, configurator and statistics.
 
 == Description ==
 
@@ -18,6 +18,7 @@ The Klantly plugin connects your WordPress website to Klantly without copying a 
 
 * **Chat widget** — Automatic injection on all pages, selected pages, or all pages except selected ones.
 * **Appointment booking** — Embed via shortcode `[klantly_appointment]`, Gutenberg block or Elementor widget. Automatic language detection (WPML/Polylang).
+* **Service requests** — Let customers report a fault or request service: embed the form via shortcode `[klantly_service]`, Gutenberg block or Elementor widget, or show the floating service button across your site. Automatic language detection (WPML/Polylang).
 * **Configurator** — Embed a quote form via `[klantly_configurator form_id="..."]`, or add a call-to-action button that opens the form full-screen via `[klantly_configurator_button]`.
 * **Statistics** — Optionally send page views (including UTM campaign data) to Klantly + dashboard widget with page views, leads, appointments and traffic sources.
 * **Automatic sync** — Settings changed in Klantly reach your site automatically: hourly, on every push from Klantly, and whenever you open the plugin settings. There is nothing to refresh manually.
@@ -34,13 +35,14 @@ The Klantly plugin connects your WordPress website to Klantly without copying a 
 == Shortcodes ==
 
 `[klantly_appointment]` — Appointment booking widget.
+`[klantly_service]` — Service request form. Optional: `max_width="640px"`, `align="left"`.
 `[klantly_configurator form_id="uuid"]` — Configurator form. Optional: `show_reviews="1"`, `show_menu="1"`, `show_footer="1"`, `language="de"`.
 `[klantly_configurator_button form_id="uuid" text="..." color="#2563eb"]` — Button that opens the form full-screen.
 `[klantly_chat show="true"]` — Activate chat on a specific page.
 
 == External services ==
 
-This plugin is the WordPress connector for Klantly, a third-party customer platform (https://klantly.com). Klantly provides the chat widget, the appointment booking widget and the product configurator; the plugin itself does not work without a Klantly account. It talks to two Klantly hosts: `app.klantly.com` (the platform and its API) and `configurator.klantly.com` (the product configurator).
+This plugin is the WordPress connector for Klantly, a third-party customer platform (https://klantly.com). Klantly provides the chat widget, the appointment booking widget, the service-request widget and the product configurator; the plugin itself does not work without a Klantly account. It talks to two Klantly hosts: `app.klantly.com` (the platform and its API) and `configurator.klantly.com` (the product configurator).
 
 **Your WordPress server → Klantly (server to server)**
 
@@ -53,6 +55,7 @@ This plugin is the WordPress connector for Klantly, a third-party customer platf
 
 * **Chat widget** — loads `https://app.klantly.com/chat-widget-standalone.js` when the chat is switched on in Klantly (on all pages or the pages you select). Messages a visitor types, and the name and e-mail address they choose to leave, are sent to Klantly.
 * **Appointment booking** — loads `https://app.klantly.com/appointment-widget.js` on pages with the booking widget, or on every page when the floating booking button is switched on. The details a visitor enters when booking are sent to Klantly.
+* **Service requests** — loads `https://app.klantly.com/service-widget.js` on pages with the service-request widget, or on every page when the floating service button is switched on in Klantly. The script first fetches its appearance from `https://app.klantly.com/api/service-widget/{reference}/config/{language}`; when a visitor opens the form it fetches the company's service categories and available time slots (`/data`, `/dates`, `/slots`) and submits the request to `/submit`. Sent on submit: the name, e-mail address, phone number and address the visitor fills in, the description of the problem (with subject and category), any photos they attach, and optionally a preferred date and time slot.
 * **Configurator** — loads `https://configurator.klantly.com/embed-runtime.js`, which fetches the configurator from `https://configurator.klantly.com` (`/embed/embed.js`, `/embed/embed.css`, `/api/embed/…`) on pages with a configurator form, catalog or button, or on every page when the floating configurator button is switched on. The configuration a visitor builds and the contact details they enter when requesting a quote are sent to Klantly, together with anonymous usage of the form steps.
 * **Page view statistics** — `https://app.klantly.com/api/wordpress/v1/t/{token}`. **Off by default**; only when an administrator enables it under Klantly > Statistics. Sent: page URL, page title, referrer, UTM campaign parameters and an anonymous session identifier (see Privacy below).
 
@@ -69,6 +72,8 @@ This plugin may send data to Klantly (https://klantly.com) as described in the E
 **Page view tracking** is disabled by default. When enabled by the site administrator, it sends the page URL, title, referrer, UTM parameters and an anonymous session ID to Klantly on each page load. No personally identifiable information is sent unless the **visitor cookie** option is also enabled, which sets a persistent `klantly_vid` cookie to recognize returning visitors across sessions.
 
 When a consent management plugin implementing the WP Consent API is active, the tracker waits for the visitor's consent: the anonymous page view requires the `statistics-anonymous` category and the visitor cookie requires the `statistics` category.
+
+The **chat**, **appointment booking** and **service request** widgets only send what a visitor types into them: their message or the contact details, address, problem description and photos they choose to submit. They set no tracking cookies.
 
 Site administrators can disable all tracking at any time via Klantly > Statistics.
 
@@ -88,7 +93,7 @@ During the OAuth connection flow the plugin sends your site URL, site name, and 
 
 = Can I use the plugin without connecting to Klantly? =
 
-No. All widget functionality (chat, appointment booking, configurator) is provided by the Klantly service. Without a connected Klantly account the plugin does nothing on the front end.
+No. All widget functionality (chat, appointment booking, service requests, configurator) is provided by the Klantly service. Without a connected Klantly account the plugin does nothing on the front end.
 
 = Which page builders are supported? =
 
@@ -96,9 +101,13 @@ Gutenberg (native blocks), Elementor, Breakdance and WPBakery Page Builder (nati
 
 = Where do I configure the widgets? =
 
-Most settings (chat script, appointment reference, configurator forms) are retrieved automatically when you connect, and stay in sync automatically afterwards. Page-level options (which pages show the chat, language, etc.) are available under the Klantly menu in wp-admin.
+Most settings (chat script, appointment and service references, configurator forms) are retrieved automatically when you connect, and stay in sync automatically afterwards. Page-level options (which pages show the chat, language, etc.) are available under the Klantly menu in wp-admin.
 
 == Changelog ==
+
+= 1.4.0 =
+* New: service requests. Customers can report a fault or request service straight from your website — as a form in the page (shortcode `[klantly_service]`, Gutenberg block, Elementor, Breakdance or WPBakery element) and as a floating button across the site, switched on in Klantly under Work orders > Settings > Service requests.
+* New: a Service requests panel in the Klantly settings, showing whether the floating button loads and in which language the form appears (automatic, following WPML/Polylang, or a fixed language).
 
 = 1.3.3 =
 * Changed: the plugin now uses the current Klantly logo on the settings page, in the blocks and as the wp-admin menu icon.

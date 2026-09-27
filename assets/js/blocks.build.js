@@ -13,6 +13,7 @@
     var FORMS    = data.forms    || [];
     var CATALOGS = data.catalogs || [];
     var APPT     = data.appt     || {};
+    var SERVICE  = data.service  || {};
     var T        = data.i18n     || {};
 
     function t(key, fallback) {
@@ -130,6 +131,57 @@
                 el(Placeholder, {
                     title: t('apptTitle', 'Appointment booking'),
                     desc: el('span', {}, t('cfgShortcode', 'Shortcode:'), ' ', el('code', {}, '[klantly_appointment]'))
+                })
+            );
+        },
+        save: function () { return null; }
+    });
+
+    /* ══ Service requests (inline form) ══════════════════════════════ */
+    registerBlock('klantly/service-widget', {
+        title: 'Klantly — ' + t('svcTitle', 'Service requests'),
+        category: 'widgets',
+        icon: el('svg', { viewBox: '0 0 24 24' }, el('path', { fill: '#ea580c', d: 'M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z' })),
+        attributes: {
+            // Always inline (embeds the service-request form here). The floating popup
+            // button is managed in Klantly, not per block.
+            // Language is a plugin-wide setting, resolved live at render time.
+            max_width: { type: 'string', default: '' },
+            align:     { type: 'string', default: '' }
+        },
+        edit: function (props) {
+            var a = props.attributes;
+            var defLang = (SERVICE && SERVICE.defaultLang) || 'auto';
+
+            return el('div', {},
+                el(InspectorControls, {},
+                    el(PanelBody, { title: t('svcSettings', 'Settings'), initialOpen: true },
+                        el(TextControl, {
+                            label: t('svcMaxWidth', 'Maximum width'),
+                            // A single CSS length; anything else is dropped on render and the
+                            // widget keeps its own default width.
+                            help: '640px \u00b7 100% \u00b7 40rem',
+                            placeholder: '640px',
+                            value: a.max_width,
+                            onChange: function (v) { props.setAttributes({ max_width: v }); }
+                        }),
+                        el(SelectControl, {
+                            label: t('svcAlign', 'Alignment'),
+                            value: a.align || '',
+                            options: [
+                                { label: t('svcAlignCenter', 'Centered'), value: '' },
+                                { label: t('svcAlignLeft',   'Left'),     value: 'left' }
+                            ],
+                            onChange: function (v) { props.setAttributes({ align: v }); }
+                        }),
+                        el('p', { style: { fontSize: '12px', color: '#6b7280', marginTop: '8px', lineHeight: '1.5' } },
+                            t('svcNote', 'Places the service-request form here. Language setting: %s.').replace('%s', defLang.toUpperCase())
+                        )
+                    )
+                ),
+                el(Placeholder, {
+                    title: t('svcTitle', 'Service requests'),
+                    desc: el('span', {}, t('cfgShortcode', 'Shortcode:'), ' ', el('code', {}, '[klantly_service]'))
                 })
             );
         },

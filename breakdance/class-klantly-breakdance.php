@@ -5,8 +5,8 @@
  * Breakdance-elementen zijn PHP-klassen met een TWIG-template: de markup wordt
  * door Twig gerenderd, en Twig kan geen PHP aanroepen. Onze widgets hebben
  * echter server-side werk nodig — `embed-runtime.js` respectievelijk
- * `appointment-widget.js` worden alleen ge-enqueued wanneer er een embed op de
- * pagina staat.
+ * `appointment-widget.js`/`service-widget.js` worden alleen ge-enqueued wanneer er
+ * een embed op de pagina staat.
  *
  * Daarom is de volgorde omgedraaid: op `template_redirect` (ruim vóór de
  * Breakdance-render) kijken we of de opgevraagde pagina een Klantly-element
@@ -66,8 +66,8 @@ class Klantly_Breakdance {
      * Staan onze Breakdance-elementen in de opbouw van deze pagina?
      *
      * Breakdance-elementen renderen via Twig en kunnen dus geen PHP aanroepen,
-     * terwijl `embed-runtime.js` en `appointment-widget.js` alleen ge-enqueued
-     * worden als er een embed op de pagina staat. Daarom kijken we vóór de
+     * terwijl `embed-runtime.js`, `appointment-widget.js` en `service-widget.js` alleen
+     * ge-enqueued worden als er een embed op de pagina staat. Daarom kijken we vóór de
      * render in de opgeslagen opbouw en zetten we dezelfde markers als de
      * shortcodes.
      *
@@ -86,7 +86,7 @@ class Klantly_Breakdance {
             if (strpos($value, self::NAMESPACE_PREFIX) === false) {
                 continue;
             }
-            foreach (['KlantlyConfigurator', 'KlantlyConfiguratorButton', 'KlantlyAppointment'] as $element) {
+            foreach (['KlantlyConfigurator', 'KlantlyConfiguratorButton', 'KlantlyAppointment', 'KlantlyService'] as $element) {
                 if (isset($found[$element])) {
                     continue;
                 }
@@ -109,6 +109,9 @@ class Klantly_Breakdance {
         }
         if (isset($found['KlantlyAppointment'])) {
             Klantly_Appointment::mark_needs_inline();
+        }
+        if (isset($found['KlantlyService'])) {
+            Klantly_Service::mark_needs_inline();
         }
     }
 
