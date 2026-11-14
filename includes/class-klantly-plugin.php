@@ -9,6 +9,27 @@ defined('ABSPATH') || exit;
 
 class Klantly_Plugin {
 
+    /**
+     * Alignment for the blocks that embed a Klantly form in the page.
+     *
+     * Without 'align' the editor shows no Wide/Full width buttons at all, so a
+     * block sits in the theme's content column with no way out. These are
+     * DYNAMIC blocks (they have a render_callback), which means WordPress does
+     * not wrap their output: the chosen alignment only reaches the page because
+     * the render callback adds get_block_wrapper_attributes() itself — see
+     * Klantly_Embed::wrapper_attributes(). Both buttons also need the theme to
+     * allow wide alignment: block themes do that through theme.json, a classic
+     * theme needs add_theme_support('align-wide'). Without it Gutenberg hides
+     * wide AND full, whatever a block declares here.
+     *
+     * 'className' => false drops the generated `wp-block-*` class, so a block
+     * without an alignment renders exactly the markup it rendered before.
+     */
+    private const EMBED_BLOCK_SUPPORTS = [
+        'align'     => ['wide', 'full'],
+        'className' => false,
+    ];
+
     private static ?Klantly_Plugin $instance = null;
 
     public static function get_instance(): Klantly_Plugin {
@@ -24,13 +45,16 @@ class Klantly_Plugin {
 
     public function init(): void {
         // GEEN load_plugin_textdomain(): sinds WordPress 4.6 laadt WordPress de
-        // vertalingen zelf op het moment dat de eerste string wordt vertaald,
-        // op basis van het Text Domain- en Domain Path-kopveld. De vertalingen
-        // komen van translate.wordpress.org.
+        // vertalingen zelf op het moment dat de eerste string wordt vertaald, op
+        // basis van het Text Domain-kopveld. Ze komen als taalpakket van
+        // translate.wordpress.org naar `wp-content/languages/plugins/` — de plugin
+        // levert zelf GEEN .mo mee (review-eis 1.3.2), en daarom is er ook geen
+        // `Domain Path`-kopveld meer: dat wees naar een map die niet in de zip zit.
 
         require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-api-client.php';
         require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-connection.php';
         require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-settings.php';
+        require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-embed.php';
         require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-chat-widget.php';
         require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-appointment.php';
         require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-service.php';
@@ -64,7 +88,6 @@ class Klantly_Plugin {
         // JS, dus CSS in de footer is ruim op tijd — en pagina's zonder Klantly
         // dragen geen stijl, geen script en geen extra optie-queries.
         add_action('wp_footer', [$this, 'inject_theme_isolation_css'], 101);
-        add_action('wp_footer', [$this, 'inject_stacking_fix'], 102);
     }
 
     /**
@@ -178,91 +201,6 @@ class Klantly_Plugin {
         wp_print_styles($handle);
     }
 
-    /**
-     * Keep the chat widget and the configurator/appointment overlays stacked
-     * correctly.
-     *
-     * Desktop: static z-index ordering (configurator > chat) is sufficient.
-     * Mobile:  the configurator popup covers the screen; the chat button would
-     *          bleed through it. The embed runtime announces its popup state via
-     *          the 'nw-configurator-popup' window event (public contract, also
-     *          dispatched by the plugin's own CTA-button overlay), so the chat
-     *          is hidden exactly while a popup is open — no DOM heuristics, no
-     *          MutationObserver, no risk of hijacking cookie banners.
-     *
-     * Only printed when the chat loader is actually on this page: without chat
-     * there is nothing to stack.
-     */
-    public function inject_stacking_fix(): void {
-        if (is_admin() || !Klantly_Chat_Widget::is_injected()) {
-            return;
-        }
-        ob_start();
-        ?>
-        /* Klantly: chat widget — baseline high z-index */
-        [class*="nw-chat"] { z-index: 2147483636 !important; }
-        /* Klantly: configurator / appointment / service widgets always above chat */
-        .nw-widget-root, .nw-cfg-host,
-        .nw-appointment-wrapper, .nw-appointment-btn, #nw-appointment-widget,
-        #nw-service-widget {
-            z-index: 2147483640 !important;
-        }
-        <?php
-        self::print_inline_style('klantly-stacking-fix', (string) ob_get_clean());
-        $js = '
-        (function () {
-            "use strict";
-
-            /* Safety net: if a close event is ever missed (script error inside
-               the widget), the chat comes back after this many ms. */
-            var SAFETY_MS = 120000;
-            var safetyTimer = null;
-
-            function isMobile() { return window.innerWidth <= 1024; }
-
-            function chatRoots() {
-                return Array.prototype.filter.call(document.body.children, function (el) {
-                    var cls = (typeof el.className === "string" ? el.className : "") + " " + (el.id || "");
-                    return /\bnw-chat/.test(cls);
-                });
-            }
-
-            function setChatVisible(visible) {
-                chatRoots().forEach(function (el) {
-                    if (visible) {
-                        el.style.removeProperty("opacity");
-                        el.style.removeProperty("pointer-events");
-                        el.style.removeProperty("visibility");
-                    } else {
-                        el.style.setProperty("opacity",        "0",      "important");
-                        el.style.setProperty("pointer-events", "none",   "important");
-                        el.style.setProperty("visibility",     "hidden", "important");
-                    }
-                });
-            }
-
-            window.addEventListener("nw-configurator-popup", function (e) {
-                var open = !!(e.detail && e.detail.open);
-                clearTimeout(safetyTimer);
-                if (open && isMobile()) {
-                    setChatVisible(false);
-                    safetyTimer = setTimeout(function () { setChatVisible(true); }, SAFETY_MS);
-                } else {
-                    setChatVisible(true);
-                }
-            });
-
-            window.addEventListener("resize", function () {
-                if (!isMobile()) {
-                    clearTimeout(safetyTimer);
-                    setChatVisible(true);
-                }
-            }, { passive: true });
-        })();';
-
-        wp_print_inline_script_tag($js, ['id' => 'klantly-z-fix']);
-    }
-
     private function register_shortcodes(): void {
         add_shortcode('klantly_appointment', ['Klantly_Appointment', 'shortcode']);
         add_shortcode('klantly_service', ['Klantly_Service', 'shortcode']);
@@ -334,6 +272,7 @@ class Klantly_Plugin {
         register_block_type('klantly/appointment-widget', [
             'editor_script'   => 'klantly-blocks',
             'render_callback' => ['Klantly_Appointment', 'render_block'],
+            'supports'        => self::EMBED_BLOCK_SUPPORTS,
             'attributes'      => [
                 // Inline only — language and the floating button are plugin-wide settings.
                 'max_width' => ['type' => 'string', 'default' => '100%'],
@@ -353,6 +292,7 @@ class Klantly_Plugin {
         register_block_type('klantly/configurator-form', [
             'editor_script'   => 'klantly-blocks',
             'render_callback' => ['Klantly_Configurator', 'render_block'],
+            'supports'        => self::EMBED_BLOCK_SUPPORTS,
             'attributes'      => [
                 // Matches what the editor script actually saves.
                 'embed_value'  => ['type' => 'string', 'default' => ''],

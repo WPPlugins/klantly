@@ -102,6 +102,10 @@
         title: 'Klantly — ' + t('apptTitle', 'Appointment booking'),
         category: 'widgets',
         icon: el('svg', { viewBox: '0 0 24 24' }, el('path', { fill: '#16a34a', d: 'M19 3h-1V1h-2v2H8V1H6v2H5C3.9 3 3 3.9 3 5v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H5V8h14v13zM7 10h5v5H7z' })),
+        // Wide/Full width buttons in the toolbar. The PHP render callback emits
+        // the matching wrapper class; see Klantly_Embed::wrapper_attributes().
+        // className: false keeps the markup of an unaligned block unchanged.
+        supports: { align: ['wide', 'full'], className: false },
         attributes: {
             // Always inline (embeds the booking form here). The floating popup button
             // is a site-wide setting in the plugin, not a per-block option.
@@ -193,6 +197,10 @@
         title: 'Klantly — ' + t('cfgTitle', 'Configurator'),
         category: 'widgets',
         icon: el('svg', { viewBox: '0 0 24 24' }, el('path', { fill: '#7c3aed', d: 'M12 15.5A3.5 3.5 0 018.5 12 3.5 3.5 0 0112 8.5a3.5 3.5 0 013.5 3.5 3.5 3.5 0 01-3.5 3.5m7.43-2.92c.04-.36.07-.73.07-1.08s-.03-.73-.07-1.08l2.27-1.79c.2-.16.26-.44.13-.67l-2.16-3.74c-.12-.22-.39-.3-.61-.22l-2.69 1.08c-.56-.43-1.16-.78-1.83-1.04L14 3.39c-.04-.24-.26-.39-.5-.39h-3c-.24 0-.46.15-.5.39L9.57 5.04c-.67.26-1.27.62-1.83 1.04L5.05 5a.48.48 0 00-.61.22L2.28 8.96a.47.47 0 00.13.67l2.27 1.79c-.04.35-.07.72-.07 1.08s.03.73.07 1.08l-2.27 1.79c-.2.16-.26.44-.13.67l2.16 3.74c.12.22.39.3.61.22l2.69-1.08c.56.43 1.16.78 1.83 1.04l.41 1.65c.04.24.26.39.5.39h3c.24 0 .46-.15.5-.39l.41-1.65c.67-.26 1.27-.62 1.83-1.04l2.69 1.08c.22.08.49 0 .61-.22l2.16-3.74c.12-.23.07-.51-.13-.67l-2.27-1.79z' })),
+        // Wide/Full width buttons in the toolbar. The PHP render callback emits
+        // the matching wrapper class; see Klantly_Embed::wrapper_attributes().
+        // className: false keeps the markup of an unaligned block unchanged.
+        supports: { align: ['wide', 'full'], className: false },
         attributes: {
             embed_value:  { type: 'string', default: '' },
             language:     { type: 'string', default: '' },

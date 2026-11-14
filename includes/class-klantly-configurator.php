@@ -29,6 +29,14 @@ class Klantly_Configurator {
     /** Set to true as soon as any form/catalog shortcode/block renders on this page. */
     private static bool $needs_runtime = false;
 
+    /**
+     * De pagina bevat waarschijnlijk een configurator (shortcode, blok of Elementor-widget in de
+     * opgeslagen inhoud). ALLEEN voor de preconnect in de <head>: of de runtime echt laadt,
+     * beslist nog steeds de render ($needs_runtime). Een gemiste of onterechte hint kost hooguit
+     * één ongebruikte verbinding.
+     */
+    private static bool $expects_runtime = false;
+
     /** Set to true when a CTA button is on the page (prints overlay JS/CSS once). */
     private static bool $needs_button_assets = false;
 
@@ -49,6 +57,7 @@ class Klantly_Configurator {
         // shortcode-/blokvlaggen zijn dan al gezet. Echte handle in plaats van
         // een rauwe tag, zodat performance-plugins hem kunnen beheren.
         add_action('template_redirect', [__CLASS__, 'detect_page_embeds']);
+        add_action('wp_head', [__CLASS__, 'print_preconnect'], 1);
         add_action('wp_footer', [__CLASS__, 'maybe_enqueue_runtime'], 1);
         add_action('wp_footer', [__CLASS__, 'print_runtime_config'], 2);
         add_action('wp_footer', [__CLASS__, 'maybe_inject_button_assets'], 6);
@@ -63,33 +72,87 @@ class Klantly_Configurator {
     public static function maybe_enqueue_runtime(): void {
         if (is_admin()) return;
 
+        $target = self::runtime_target(self::$needs_runtime);
+        if (!$target) return;
+
+        self::$runtime_attributes = array_filter([
+            'data-host'             => $target['host'],
+            'data-widget-reference' => $target['ref'],
+        ]);
+        self::$runtime_enqueued = true;
+
+        wp_enqueue_script(self::HANDLE, $target['script_url'], [], KLANTLY_VERSION, true);
+    }
+
+    /**
+     * Waar de runtime vandaan komt, of null als hij op deze pagina niet laadt. Eén beslissing voor
+     * de preconnect in de <head> en de script-tag in de footer.
+     *
+     * @param bool $embed_on_page Er staat een formulier of catalogus op deze pagina.
+     * @return array{script_url: string, host: string, ref: string}|null
+     */
+    private static function runtime_target(bool $embed_on_page): ?array {
         $widget = self::get_widget();
-        if (!$widget) return;
+        if (!$widget) return null;
 
         // Load the embed runtime when:
         //   a) the widget (side button) is enabled in Klantly — must appear on every page, OR
         //   b) an inline form/catalog embed is present on this specific page.
-        $widget_enabled = !empty($widget['enabled']);
-        if (!$widget_enabled && !self::$needs_runtime) return;
+        if (empty($widget['enabled']) && !$embed_on_page) return null;
 
         // Host en URL zijn bij OPSLAG al aan de Klantly-host gepind
         // (Klantly_Connection::allowed_remote_url); een lege host betekent een
         // afgekeurde waarde en dan hoort er ook geen runtime te laden.
-        $script_url = rtrim($widget['embed_script_url'] ?? '', '/');
-        $host       = rtrim($widget['embed_host']       ?? '', '/');
-        $ref        = $widget['widget_external_reference'] ?? '';
+        $script_url = rtrim((string) ($widget['embed_script_url'] ?? ''), '/');
+        $host       = rtrim((string) ($widget['embed_host'] ?? ''), '/');
 
         // Zonder referentie laadt de runtime inline formulieren op hun formulier-id; alleen de
         // zwevende knop en catalogi hebben hem nodig. Dus niet meer weigeren op een lege ref.
-        if (!$script_url || !$host) return;
+        if (!$script_url || !$host) return null;
 
-        self::$runtime_attributes = array_filter([
-            'data-host'             => $host,
-            'data-widget-reference' => $ref,
-        ]);
-        self::$runtime_enqueued = true;
+        return [
+            'script_url' => $script_url,
+            'host'       => $host,
+            'ref'        => (string) ($widget['widget_external_reference'] ?? ''),
+        ];
+    }
 
-        wp_enqueue_script(self::HANDLE, $script_url, [], KLANTLY_VERSION, true);
+    /**
+     * Open the connections to the configurator host while the page is still loading.
+     *
+     * The runtime tag sits in the footer and is deferred, so without a hint the browser only
+     * starts DNS + TLS towards the configurator once it gets there. Two hints, because the
+     * browser keeps two separate connections to that host:
+     *   - without `crossorigin`: the runtime script itself (a classic script tag);
+     *   - with `crossorigin`:    everything the runtime fetches next (form data, the loader and
+     *                            its chunks all go out without credentials).
+     * Printed only on pages where the runtime will (most likely) load.
+     */
+    public static function print_preconnect(): void {
+        if (is_admin()) return;
+
+        $target = self::runtime_target(self::$needs_runtime || self::$expects_runtime);
+        if (!$target) return;
+
+        $script_origin = self::origin_of($target['script_url']);
+        $host_origin   = self::origin_of($target['host']);
+
+        if ($script_origin) {
+            printf('<link rel="preconnect" href="%s">' . "\n", esc_url($script_origin));
+        }
+        if ($host_origin) {
+            printf('<link rel="preconnect" href="%s" crossorigin>' . "\n", esc_url($host_origin));
+        }
+    }
+
+    /** `https://host[:port]` of a URL, or '' when it is not an absolute http(s) URL. */
+    private static function origin_of(string $url): string {
+        $parts = wp_parse_url($url);
+        if (!is_array($parts) || empty($parts['host']) || !in_array($parts['scheme'] ?? '', ['http', 'https'], true)) {
+            return '';
+        }
+
+        return $parts['scheme'] . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '');
     }
 
     /**
@@ -225,7 +288,8 @@ class Klantly_Configurator {
             return;
         }
 
-        $haystacks = [(string) $post->post_content];
+        $content   = (string) $post->post_content;
+        $haystacks = [$content];
 
         if (did_action('breakdance_loaded')) {
             foreach (get_post_meta($post->ID) as $values) {
@@ -234,6 +298,17 @@ class Klantly_Configurator {
                         $haystacks[] = $value;
                     }
                 }
+            }
+        }
+
+        // Shortcode (ook WPBakery), Gutenberg-blok of Elementor-widget in de opgeslagen inhoud: die
+        // renderen pas ná de <head>. Alleen een hint voor de preconnect, zie $expects_runtime.
+        if (strpos($content, '[klantly_configurator') !== false || strpos($content, 'wp:klantly/configurator-') !== false) {
+            self::$expects_runtime = true;
+        } elseif (did_action('elementor/loaded')) {
+            $elementor_data = get_post_meta($post->ID, '_elementor_data', true);
+            if (is_string($elementor_data) && strpos($elementor_data, '"widgetType":"klantly-configurator') !== false) {
+                self::$expects_runtime = true;
             }
         }
 
@@ -280,10 +355,14 @@ class Klantly_Configurator {
 
     // ── Public render API ─────────────────────────────────────────────
 
-    public static function render(string $type, array $atts = []): string {
+    /**
+     * @param bool $from_block Called from the Gutenberg render callback, which is the only
+     *                         path that may carry an alignment — see Klantly_Embed.
+     */
+    public static function render(string $type, array $atts = [], bool $from_block = false): string {
         switch ($type) {
-            case 'catalog': return self::render_catalog($atts['catalog_id'] ?? '', $atts);
-            default:        return self::render_form($atts['form_id'] ?? '', $atts);
+            case 'catalog': return self::render_catalog($atts['catalog_id'] ?? '', $atts, $from_block);
+            default:        return self::render_form($atts['form_id'] ?? '', $atts, $from_block);
         }
     }
 
@@ -306,7 +385,7 @@ class Klantly_Configurator {
         return $out;
     }
 
-    private static function render_form(string $form_id, array $atts = []): string {
+    private static function render_form(string $form_id, array $atts = [], bool $from_block = false): string {
         if (empty($form_id)) {
             if (current_user_can('edit_posts')) {
                 return '<p style="color:#e53e3e;">' . esc_html__('Klantly configurator: no form_id given.', 'klantly') . '</p>';
@@ -317,13 +396,14 @@ class Klantly_Configurator {
         self::$needs_runtime = true;
 
         return sprintf(
-            '<div class="klantly-embed"><div data-form-id="%s"%s></div></div>' . "\n",
+            '<div %s><div data-form-id="%s"%s></div></div>' . "\n",
+            Klantly_Embed::wrapper_attributes($from_block),
             esc_attr($form_id),
             self::embed_attributes($atts)
         );
     }
 
-    private static function render_catalog(string $catalog_id, array $atts = []): string {
+    private static function render_catalog(string $catalog_id, array $atts = [], bool $from_block = false): string {
         if (empty($catalog_id)) {
             if (current_user_can('edit_posts')) {
                 return '<p style="color:#e53e3e;">' . esc_html__('Klantly configurator: no catalog_id given.', 'klantly') . '</p>';
@@ -334,7 +414,8 @@ class Klantly_Configurator {
         self::$needs_runtime = true;
 
         return sprintf(
-            '<div class="klantly-embed"><div data-form-catalog="%s"%s></div></div>' . "\n",
+            '<div %s><div data-form-catalog="%s"%s></div></div>' . "\n",
+            Klantly_Embed::wrapper_attributes($from_block),
             esc_attr($catalog_id),
             self::embed_attributes($atts)
         );
@@ -419,6 +500,42 @@ class Klantly_Configurator {
             var openOverlay = null;
             var prevBodyOverflow = "";
 
+            /* Zwevende widgets van Klantly op dezelfde pagina. Spiegel van SITE_WIDGETS in
+               de configurator (quotation-app resources/js/lib/siteWidgetStacking.ts). */
+            var SITE_WIDGETS = ".nw-widget-root, .nw-appointment-wrapper, .nw-appointment-btn, #nw-appointment-widget";
+
+            /*
+             * Het publieke contract van de configurator-overlay, zodat de chat- en
+             * afspraakwidget zich verbergen zolang deze overlay open staat:
+             *
+             *  1. de VLAG eerst. De chatlader is interaction-first, dus juist de klik die deze
+             *     overlay opent laadt hem vaak net; die widget leest bij het starten de vlag en
+             *     mist het signaal dat al voorbij is.
+             *  2. de z-index verlagen als vangnet voor een oudere widgetbundel die het contract
+             *     nog niet kent — zelfde waarden als lowerSiteWidgets()/restoreSiteWidgets().
+             *     Bij het sluiten de bekende waarden terugzetten en niet removeProperty(): React
+             *     schrijft zijn inline z-index niet opnieuw en de widget blijft dan zonder.
+             *  3. het signaal voor wie al luistert.
+             */
+            function announceOverlay(open) {
+                window.__NW_CONFIGURATOR_OVERLAY_OPEN = open;
+
+                if (open) {
+                    document.querySelectorAll(SITE_WIDGETS).forEach(function (el) {
+                        el.style.setProperty("z-index", "2147483600", "important");
+                    });
+                } else {
+                    document.querySelectorAll(".nw-widget-root").forEach(function (el) {
+                        el.style.zIndex = "2147483647";
+                    });
+                    document.querySelectorAll(".nw-appointment-wrapper").forEach(function (el) {
+                        el.style.zIndex = "2147483646";
+                    });
+                }
+
+                window.dispatchEvent(new CustomEvent("nw-configurator-popup", { detail: { open: open } }));
+            }
+
             function setOpen(overlay, open) {
                 if (open) {
                     prevBodyOverflow = document.body.style.overflow;
@@ -430,8 +547,7 @@ class Klantly_Configurator {
                     document.body.style.overflow = prevBodyOverflow;
                     openOverlay = null;
                 }
-                // Same contract as the configurator popup, so the chat widget hides on mobile.
-                window.dispatchEvent(new CustomEvent("nw-configurator-popup", { detail: { open: open } }));
+                announceOverlay(open);
             }
 
             document.addEventListener("click", function (e) {
@@ -587,7 +703,7 @@ class Klantly_Configurator {
         }
 
         $attributes[$type === 'catalog' ? 'catalog_id' : 'form_id'] = $id;
-        return self::render($type, $attributes);
+        return self::render($type, $attributes, true);
     }
 
     public static function render_button_block(array $attributes): string {

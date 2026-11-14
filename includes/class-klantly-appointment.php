@@ -114,7 +114,11 @@ class Klantly_Appointment {
 
     // ── Render (inline booking form via shortcode/block/Elementor) ────
 
-    public static function render(array $atts = []): string {
+    /**
+     * @param bool $from_block Called from the Gutenberg render callback, which is the only
+     *                         path that may carry an alignment — see Klantly_Embed.
+     */
+    public static function render(array $atts = [], bool $from_block = false): string {
         if (!self::is_configured()) {
             if (current_user_can('edit_posts')) {
                 return '<p style="color:#e53e3e;">' . esc_html__('Klantly appointment booking: not configured. Refresh the connection.', 'klantly') . '</p>';
@@ -129,10 +133,12 @@ class Klantly_Appointment {
         $max_width = self::sanitize_max_width($atts['max_width'] ?? '100%');
         $style = '';
         if ($max_width !== '' && $max_width !== '100%') {
-            $style = sprintf(' style="max-width:%s;margin-left:auto;margin-right:auto;"', esc_attr($max_width));
+            // Unescaped on purpose: Klantly_Embed escapes the whole attribute.
+            $style = sprintf('max-width:%s;margin-left:auto;margin-right:auto;', $max_width);
         }
 
-        return '<div class="klantly-embed"' . $style . '><div data-appointment-widget></div></div>' . "\n";
+        return '<div ' . Klantly_Embed::wrapper_attributes($from_block, $style)
+            . '><div data-appointment-widget></div></div>' . "\n";
     }
 
     /**
@@ -194,7 +200,7 @@ class Klantly_Appointment {
     }
 
     public static function render_block(array $attributes): string {
-        return self::render($attributes);
+        return self::render($attributes, true);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────

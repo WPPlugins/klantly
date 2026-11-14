@@ -4,7 +4,7 @@ Tags: crm, chat, appointment, configurator, service requests
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -104,6 +104,14 @@ Gutenberg (native blocks), Elementor, Breakdance and WPBakery Page Builder (nati
 Most settings (chat script, appointment and service references, configurator forms) are retrieved automatically when you connect, and stay in sync automatically afterwards. Page-level options (which pages show the chat, language, etc.) are available under the Klantly menu in wp-admin.
 
 == Changelog ==
+
+= 1.4.2 =
+* Improved: pages with a configurator or the floating configurator button now connect to Klantly while the page is still loading, so the configurator appears sooner.
+* Fixed: the chat and appointment buttons now get out of the way of an open configurator on every screen size, not only on narrow ones — including when the chat loads at the very moment the configurator opens.
+* Fixed: the plugin no longer forces its own stacking order on the Klantly widgets, so they keep the order Klantly gives them.
+
+= 1.4.1 =
+* Fixed: the Configurator and Appointment booking blocks can now be set to wide or full width in the editor, like any other block. Blocks you already placed keep the width they have.
 
 = 1.4.0 =
 * New: service requests. Customers can report a fault or request service straight from your website — as a form in the page (shortcode `[klantly_service]`, Gutenberg block, Elementor, Breakdance or WPBakery element) and as a floating button across the site, switched on in Klantly under Work orders > Settings > Service requests.

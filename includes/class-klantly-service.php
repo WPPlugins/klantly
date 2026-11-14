@@ -151,7 +151,11 @@ class Klantly_Service {
             $attrs .= sprintf(' data-align="%s"', esc_attr($align));
         }
 
-        return '<div class="klantly-embed"><div data-service-widget' . $attrs . '></div></div>' . "\n";
+        // Bewust ZONDER blokuitlijning: dit blok heeft een eigen `align`-attribuut
+        // (links/midden) dat zijn eigen render gebruikt, en de uitlijnknoppen van de
+        // editor zouden naar diezelfde naam schrijven. Zie Klantly_Plugin::EMBED_BLOCK_SUPPORTS.
+        return '<div ' . Klantly_Embed::wrapper_attributes()
+            . '><div data-service-widget' . $attrs . '></div></div>' . "\n";
     }
 
     /**
