@@ -1,0 +1,18 @@
+{# Het inschrijfformulier mount op deze div; newsletter-form.js wordt server-side
+   ge-enqueued zodra dit element op de pagina staat (zie
+   Klantly_Breakdance::inspect_page_content).
+
+   Twig kan geen PHP aanroepen, dus anders dan de shortcode draagt deze div de
+   referentie, de host en de taal NIET zelf: het script leest ze van zijn eigen
+   tag (data-nw-newsletter / data-lang, host uit de src). Een optimalisatieplugin
+   die dat script samenvoegt maakt het formulier hier dus stuk; sluit de handle
+   `klantly-newsletter` dan uit, of gebruik de shortcode.
+
+   Breedte en uitlijning gaan als DATA-attribuut mee, niet als style: het script
+   zet ze zelf op de mount-div, via een style-PROPERTY en niet in een
+   style-attribuut, dus er is geen weg om extra declaraties mee te smokkelen. #}
+{% set max_width = content.settings.max_width|default('')|trim %}
+{% set align = content.settings.align|default('')|trim %}
+<div class="klantly-embed">
+    <div data-newsletter-form{% if max_width %} data-max-width="{{ max_width }}"{% endif %}{% if align == 'left' %} data-align="left"{% endif %}></div>
+</div>

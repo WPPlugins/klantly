@@ -86,7 +86,7 @@ class Klantly_Breakdance {
             if (strpos($value, self::NAMESPACE_PREFIX) === false) {
                 continue;
             }
-            foreach (['KlantlyConfigurator', 'KlantlyConfiguratorButton', 'KlantlyAppointment', 'KlantlyService'] as $element) {
+            foreach (['KlantlyConfigurator', 'KlantlyConfiguratorButton', 'KlantlyAppointment', 'KlantlyService', 'KlantlyNewsletter'] as $element) {
                 if (isset($found[$element])) {
                     continue;
                 }
@@ -112,6 +112,9 @@ class Klantly_Breakdance {
         }
         if (isset($found['KlantlyService'])) {
             Klantly_Service::mark_needs_inline();
+        }
+        if (isset($found['KlantlyNewsletter'])) {
+            Klantly_Newsletter::mark_needs_inline();
         }
     }
 

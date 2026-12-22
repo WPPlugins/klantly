@@ -17,6 +17,7 @@ $features       = $connected ? ($connection['features']                         
 $company        = $connected ? ($connection['company']                             ?? []) : [];
 $appt           = $connected ? ($connection['appointment_widget']                  ?? []) : [];
 $service        = $connected ? ($connection['service_widget']                      ?? []) : [];
+$newsletter     = $connected ? ($connection['newsletter_signup']                   ?? []) : [];
 $forms_raw      = $connected ? ($connection['configurator']['forms']               ?? []) : [];
 $catalogs_raw   = $connected ? ($connection['configurator']['catalogs']            ?? []) : [];
 $cfg_widget     = $connected ? ($connection['configurator']['widget_settings']     ?? null) : null;
@@ -31,6 +32,12 @@ $has_appt   = !empty($features['appointments']) || !empty($appt['widget_referenc
 // widget AAN staat, en zonder die OR verdween dit paneel — met de taalinstelling
 // erin — op het moment dat iemand de knop in Klantly uitzette.
 $has_service = !empty($features['service']) || !empty($service['widget_reference']);
+// Het inschrijfformulier: tonen zodra Klantly de module kent of er ooit een
+// formulier is gesynchroniseerd — ook als het daar nu uit staat, anders verdwijnt
+// de uitleg waarom er op de site niets verschijnt.
+$has_newsletter = !empty($features['newsletter']) || !empty($newsletter['form_reference'])
+    || (bool) Klantly_Connection::remembered('newsletter_signup.form_reference');
+$newsletter_on  = Klantly_Newsletter::is_active();
 $has_cfg    = !empty($features['configurator']);
 $chat_scope = (string) get_option('klantly_chat_scope', 'all');
 $chat_on    = (bool) get_option('klantly_chat_enabled', 1);
@@ -45,6 +52,7 @@ $icons = [
     'chat'         => 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
     'appointments' => 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
     'service'      => 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z',
+    'newsletter'   => 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6',
     'configurator' => 'M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5',
     'stats'        => 'M18 20V10M12 20V4M6 20v-6',
     'advanced'     => 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',
@@ -121,6 +129,9 @@ $icons = [
                 if ($has_service) {
                     klantly_ui_nav_item('service', __('Service requests', 'klantly'), $icons['service'], false, $service_on);
                 }
+                if ($has_newsletter) {
+                    klantly_ui_nav_item('newsletter', __('Newsletter', 'klantly'), $icons['newsletter'], false, $newsletter_on);
+                }
                 if ($has_cfg) {
                     klantly_ui_nav_item('configurator', __('Configurator', 'klantly'), $icons['configurator']);
                 }
@@ -152,6 +163,10 @@ $icons = [
                         if ($has_service) {
                             klantly_ui_overview_card('service', __('Service requests', 'klantly'),
                                 $service_on ? __('Active', 'klantly') : __('Off', 'klantly'), $service_on);
+                        }
+                        if ($has_newsletter) {
+                            klantly_ui_overview_card('newsletter', __('Newsletter', 'klantly'),
+                                $newsletter_on ? __('Active', 'klantly') : __('Off', 'klantly'), $newsletter_on);
                         }
                         if ($has_cfg) {
                             klantly_ui_overview_card('configurator', __('Configurator', 'klantly'),
@@ -199,6 +214,20 @@ $icons = [
                                     : ($service_on
                                         ? __('Loads on your pages', 'klantly')
                                         : __('Switched off in Klantly → Work orders → Settings → Service requests', 'klantly'))
+                            );
+                        }
+
+                        if ($has_newsletter) {
+                            $newsletter_ready = (bool) Klantly_Connection::remembered('newsletter_signup.script_url')
+                                && (bool) Klantly_Connection::remembered('newsletter_signup.form_reference');
+                            klantly_ui_load_row(
+                                __('Newsletter signup form', 'klantly'),
+                                $newsletter_on,
+                                !$newsletter_ready
+                                    ? __('Not configured in Klantly yet', 'klantly')
+                                    : ($newsletter_on
+                                        ? __('Loads on pages where you place the form', 'klantly')
+                                        : __('Switched off in Klantly → Newsletters → Signup form', 'klantly'))
                             );
                         }
 
@@ -338,6 +367,48 @@ $icons = [
                         <?php klantly_ui_shortcode('[klantly_service]'); ?>
                         <div class="kl-desc kl-mt-6">
                             <?php esc_html_e('Optional attributes: max_width (for example 640px) and align ("center" or "left").', 'klantly'); ?>
+                        </div>
+                    </div>
+                </section>
+                <?php endif; ?>
+
+                <!-- ══ NEWSLETTER ══ -->
+                <?php if ($has_newsletter): ?>
+                <section class="kl-panel" data-panel="newsletter">
+                    <h2 class="kl-panel-title"><?php esc_html_e('Newsletter', 'klantly'); ?></h2>
+
+                    <p class="kl-panel-intro">
+                        <?php
+                        echo $newsletter_on
+                            ? esc_html__('The signup form is on. Place it on a page with the block or the shortcode below. Design, texts and on/off are managed in Klantly → Newsletters → Signup form.', 'klantly')
+                            : esc_html__('The signup form is off, so nothing appears on your website. Turn it on in Klantly → Newsletters → Signup form.', 'klantly');
+                        ?>
+                    </p>
+
+                    <div class="kl-info-row">
+                        <span class="kl-feature-pill <?php echo $newsletter_on ? 'active' : ''; ?>">
+                            <?php esc_html_e('Signup form', 'klantly'); ?> <?php echo $newsletter_on ? esc_html__('active', 'klantly') : esc_html__('inactive', 'klantly'); ?>
+                        </span>
+                        <span class="kl-desc"><?php esc_html_e('Visitors confirm their address through an email before they are subscribed.', 'klantly'); ?></span>
+                    </div>
+
+                    <div class="kl-field kl-field-narrow">
+                        <label class="kl-label"><?php esc_html_e('Language', 'klantly'); ?></label>
+                        <select name="klantly_newsletter_default_lang" class="kl-select">
+                            <option value="auto" <?php selected('auto', get_option('klantly_newsletter_default_lang', 'auto')); ?>><?php esc_html_e('Automatic (language of the page)', 'klantly'); ?></option>
+                            <?php foreach (['nl' => 'Nederlands', 'en' => 'English', 'de' => 'Deutsch', 'fr' => 'Français'] as $code => $label): ?>
+                                <option value="<?php echo esc_attr($code); ?>" <?php selected($code, get_option('klantly_newsletter_default_lang', 'auto')); ?>><?php echo esc_html($label); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <div class="kl-desc"><?php esc_html_e('Automatic follows WPML/Polylang or the site language.', 'klantly'); ?></div>
+                    </div>
+
+                    <div class="kl-embed-box">
+                        <div class="kl-embed-title"><?php esc_html_e('Place the newsletter signup form', 'klantly'); ?></div>
+                        <div class="kl-embed-desc"><?php esc_html_e('Use the Klantly block in Gutenberg/Elementor, or paste this shortcode:', 'klantly'); ?></div>
+                        <?php klantly_ui_shortcode('[klantly_newsletter]'); ?>
+                        <div class="kl-desc kl-mt-6">
+                            <?php esc_html_e('Optional attributes: max_width (for example 480px) and align ("center" or "left").', 'klantly'); ?>
                         </div>
                     </div>
                 </section>

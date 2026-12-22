@@ -38,6 +38,11 @@ function klantly_uninstall_site(): void {
         'klantly_service_reference',
         'klantly_service_config',
         'klantly_service_enabled',
+        // Newsletter signup
+        'klantly_newsletter_default_lang',
+        'klantly_newsletter_script_url',
+        'klantly_newsletter_reference',
+        'klantly_newsletter_enabled',
         // Configurator
         'klantly_configurator_height',
         'klantly_configurator_forms',

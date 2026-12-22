@@ -444,6 +444,7 @@ class Klantly_Settings {
             'klantly_chat_pages'               => fn ($v) => implode(',', array_filter(array_map('intval', explode(',', $v)))),
             'klantly_appointment_default_lang' => fn ($v) => in_array($v, ['auto', 'nl', 'en', 'de', 'fr'], true) ? $v : 'auto',
             'klantly_service_default_lang'     => fn ($v) => in_array($v, ['auto', 'nl', 'en', 'de', 'fr'], true) ? $v : 'auto',
+            'klantly_newsletter_default_lang'  => fn ($v) => in_array($v, ['auto', 'nl', 'en', 'de', 'fr'], true) ? $v : 'auto',
             'klantly_track_pageviews'          => fn ($v) => $v === '1' ? '1' : '0',
             'klantly_track_visitor_id'         => fn ($v) => $v === '1' ? '1' : '0',
             'klantly_dashboard_widget'         => fn ($v) => $v === '1' ? '1' : '0',
@@ -455,6 +456,7 @@ class Klantly_Settings {
         $cache_affecting = [
             'klantly_chat_enabled', 'klantly_chat_scope', 'klantly_chat_pages',
             'klantly_appointment_default_lang', 'klantly_service_default_lang',
+            'klantly_newsletter_default_lang',
             'klantly_track_pageviews', 'klantly_track_visitor_id',
         ];
         $changed_output = false;

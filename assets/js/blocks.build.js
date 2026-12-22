@@ -14,6 +14,7 @@
     var CATALOGS = data.catalogs || [];
     var APPT     = data.appt     || {};
     var SERVICE  = data.service  || {};
+    var NEWSLETTER = data.newsletter || {};
     var T        = data.i18n     || {};
 
     function t(key, fallback) {
@@ -186,6 +187,60 @@
                 el(Placeholder, {
                     title: t('svcTitle', 'Service requests'),
                     desc: el('span', {}, t('cfgShortcode', 'Shortcode:'), ' ', el('code', {}, '[klantly_service]'))
+                })
+            );
+        },
+        save: function () { return null; }
+    });
+
+    /* ══ Newsletter signup (inline form) ═════════════════════════════ */
+    registerBlock('klantly/newsletter-signup', {
+        title: 'Klantly — ' + t('nlTitle', 'Newsletter signup'),
+        category: 'widgets',
+        icon: el('svg', { viewBox: '0 0 24 24' }, el('path', { fill: '#2563eb', d: 'M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4.2-8 5-8-5V6l8 5 8-5v2.2z' })),
+        attributes: {
+            // Design, texts and on/off are managed in Klantly, not per block.
+            // Language is a plugin-wide setting, resolved live at render time.
+            max_width: { type: 'string', default: '' },
+            align:     { type: 'string', default: '' }
+        },
+        edit: function (props) {
+            var a = props.attributes;
+            var defLang = (NEWSLETTER && NEWSLETTER.defaultLang) || 'auto';
+            var off = NEWSLETTER && NEWSLETTER.enabled === false;
+
+            return el('div', {},
+                el(InspectorControls, {},
+                    el(PanelBody, { title: t('nlSettings', 'Settings'), initialOpen: true },
+                        el(TextControl, {
+                            label: t('nlMaxWidth', 'Maximum width'),
+                            // A single CSS length; anything else is dropped on render and the
+                            // form keeps its own default width.
+                            help: '480px \u00b7 100% \u00b7 30rem',
+                            placeholder: '480px',
+                            value: a.max_width,
+                            onChange: function (v) { props.setAttributes({ max_width: v }); }
+                        }),
+                        el(SelectControl, {
+                            label: t('nlAlign', 'Alignment'),
+                            value: a.align || '',
+                            options: [
+                                { label: t('nlAlignCenter', 'Centered'), value: '' },
+                                { label: t('nlAlignLeft',   'Left'),     value: 'left' }
+                            ],
+                            onChange: function (v) { props.setAttributes({ align: v }); }
+                        }),
+                        el('p', { style: { fontSize: '12px', color: '#6b7280', marginTop: '8px', lineHeight: '1.5' } },
+                            t('nlNote', 'Places the newsletter signup form here. Design and texts are managed in Klantly. Language setting: %s.').replace('%s', defLang.toUpperCase())
+                        )
+                    )
+                ),
+                el(Placeholder, {
+                    title: t('nlTitle', 'Newsletter signup'),
+                    desc: el('span', {},
+                        off ? el('strong', { style: { display: 'block', marginBottom: '4px' } }, t('nlOff', 'The form is switched off in Klantly, so visitors see nothing here.')) : null,
+                        t('cfgShortcode', 'Shortcode:'), ' ', el('code', {}, '[klantly_newsletter]')
+                    )
                 })
             );
         },

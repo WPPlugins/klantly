@@ -58,6 +58,7 @@ class Klantly_Plugin {
         require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-chat-widget.php';
         require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-appointment.php';
         require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-service.php';
+        require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-newsletter.php';
         require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-configurator.php';
         require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-tracker.php';
         require_once KLANTLY_PLUGIN_DIR . 'includes/class-klantly-stats-widget.php';
@@ -68,6 +69,7 @@ class Klantly_Plugin {
         new Klantly_Chat_Widget();
         new Klantly_Appointment();  // registers wp_footer hook for the floating booking button
         new Klantly_Service();      // registers wp_footer hook for the floating service-request button
+        new Klantly_Newsletter();   // registers wp_footer hook for newsletter-form.js (only on pages with a form)
         new Klantly_Configurator(); // registers wp_footer hook for embed-runtime.js
         new Klantly_Tracker();
         new Klantly_Stats_Widget();
@@ -97,7 +99,8 @@ class Klantly_Plugin {
         return Klantly_Chat_Widget::is_injected()
             || Klantly_Configurator::has_output()
             || Klantly_Appointment::has_output()
-            || Klantly_Service::has_output();
+            || Klantly_Service::has_output()
+            || Klantly_Newsletter::has_output();
     }
 
     /**
@@ -137,16 +140,38 @@ class Klantly_Plugin {
         }
         ob_start();
         ?>
-        /* Klantly: prevent theme CSS from distorting widget icons */
-        [class*="nw-chat"] img,[class*="nw-chat"] svg,
-        [id*="nw-chat"] img,[id*="nw-chat"] svg,
-        [class*="nw-appointment"] img,[class*="nw-appointment"] svg,
-        .nw-widget-root img,.nw-widget-root svg,
-        .nw-cfg-host img,.nw-cfg-host svg,
-        .klantly-embed img,.klantly-embed svg {
+        /* Klantly: prevent theme CSS from distorting widget icons.
+           Spiegel van dezelfde reset in widget/themeArmor.js van de hoofdapp —
+           bewust dubbel, want geen van beide kan weten of de ander er is.
+
+           ICONEN hard (ze zetten nooit hun eigen max), AFBEELDINGEN zacht: een
+           foto die een klant in de chat stuurt staat op "max-width:100%;
+           max-height:180px" om in de bubbel te passen, en een !important in een
+           stylesheet wint van een inline stijl. Met !important werd zo'n foto op
+           zijn volle maat getoond (900x600 gemeten) en knalde hij uit het paneel.
+           Zonder !important wint onze eigen inline max, en deze regel wint nog
+           steeds van de kale `img { max-width: 100% }` van een thema.
+
+           En geen `height: auto`: alles wat wij tekenen zet zijn maat inline, dus
+           het beschermt niets meer en het zou een width/height-attribuut stil
+           overrulen. */
+        [class*="nw-chat"] svg,
+        [id*="nw-chat"] svg,
+        [class*="nw-appointment"] svg,
+        .nw-widget-root svg,
+        .nw-cfg-host svg,
+        .klantly-embed svg {
             max-width: none !important;
             max-height: none !important;
-            height: auto;
+        }
+        [class*="nw-chat"] img,
+        [id*="nw-chat"] img,
+        [class*="nw-appointment"] img,
+        .nw-widget-root img,
+        .nw-cfg-host img,
+        .klantly-embed img {
+            max-width: none;
+            max-height: none;
         }
         /* Klantly: no theme-generated icons inside our widgets and buttons */
         [class*="nw-chat"]::before,[class*="nw-chat"]::after,
@@ -204,6 +229,7 @@ class Klantly_Plugin {
     private function register_shortcodes(): void {
         add_shortcode('klantly_appointment', ['Klantly_Appointment', 'shortcode']);
         add_shortcode('klantly_service', ['Klantly_Service', 'shortcode']);
+        add_shortcode('klantly_newsletter', ['Klantly_Newsletter', 'shortcode']);
         add_shortcode('klantly_configurator', ['Klantly_Configurator', 'shortcode']);
         add_shortcode('klantly_configurator_button', ['Klantly_Configurator', 'shortcode_button']);
         add_shortcode('klantly_chat', [$this, 'shortcode_chat']);
@@ -258,6 +284,11 @@ class Klantly_Plugin {
                 'config'      => json_decode($svc_cfg, true) ?: (object)[],
                 'defaultLang' => get_option('klantly_service_default_lang', 'auto'),
             ],
+            'newsletter' => [
+                'reference'   => get_option('klantly_newsletter_reference', ''),
+                'enabled'     => (bool) get_option('klantly_newsletter_enabled', 0),
+                'defaultLang' => get_option('klantly_newsletter_default_lang', 'auto'),
+            ],
             'i18n'     => $this->block_strings(),
         ]);
 
@@ -284,6 +315,16 @@ class Klantly_Plugin {
             'render_callback' => ['Klantly_Service', 'render_block'],
             'attributes'      => [
                 // Inline only — language and the floating button are plugin-wide settings.
+                'max_width' => ['type' => 'string', 'default' => ''],
+                'align'     => ['type' => 'string', 'default' => ''],
+            ],
+        ]);
+
+        register_block_type('klantly/newsletter-signup', [
+            'editor_script'   => 'klantly-blocks',
+            'render_callback' => ['Klantly_Newsletter', 'render_block'],
+            'attributes'      => [
+                // Inline only — design, texts and on/off are managed in Klantly.
                 'max_width' => ['type' => 'string', 'default' => ''],
                 'align'     => ['type' => 'string', 'default' => ''],
             ],
@@ -337,6 +378,15 @@ class Klantly_Plugin {
             'svcAlignLeft'     => __('Left', 'klantly'),
             /* translators: %s: language code or "auto" */
             'svcNote'          => __('Places the service-request form here. The floating button is managed in Klantly. Language setting: %s.', 'klantly'),
+            'nlTitle'          => __('Newsletter signup', 'klantly'),
+            'nlSettings'       => __('Settings', 'klantly'),
+            'nlMaxWidth'       => __('Maximum width', 'klantly'),
+            'nlAlign'          => __('Alignment', 'klantly'),
+            'nlAlignCenter'    => __('Centered', 'klantly'),
+            'nlAlignLeft'      => __('Left', 'klantly'),
+            /* translators: %s: language code or "auto" */
+            'nlNote'           => __('Places the newsletter signup form here. Design and texts are managed in Klantly. Language setting: %s.', 'klantly'),
+            'nlOff'            => __('The form is switched off in Klantly, so visitors see nothing here.', 'klantly'),
             'cfgTitle'         => __('Configurator', 'klantly'),
             'cfgChoose'        => __('Choose an element', 'klantly'),
             'cfgChooseOption'  => __('— Choose an element —', 'klantly'),

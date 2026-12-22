@@ -46,6 +46,8 @@ class Klantly_Connection {
         'appointment_widget.widget_reference'  => 'klantly_appt_reference',
         'service_widget.script_url'            => 'klantly_service_script_url',
         'service_widget.widget_reference'      => 'klantly_service_reference',
+        'newsletter_signup.script_url'         => 'klantly_newsletter_script_url',
+        'newsletter_signup.form_reference'     => 'klantly_newsletter_reference',
         'tracking_token'                       => 'klantly_tracking_token',
     ];
 
@@ -288,6 +290,14 @@ class Klantly_Connection {
             update_option('klantly_service_enabled', !empty($data['service_widget']['enabled']) ? '1' : '0', false);
         }
 
+        // Nieuwsbrief-inschrijfformulier: alleen aan/uit. Ontbreekt het blok (een
+        // oudere Klantly die het nog niet meestuurt), dan blijft de optie zoals hij
+        // was — en die begint op uit, dus er verschijnt nooit een formulier dat
+        // Klantly niet kent.
+        if (isset($data['newsletter_signup']) && is_array($data['newsletter_signup'])) {
+            update_option('klantly_newsletter_enabled', !empty($data['newsletter_signup']['enabled']) ? '1' : '0', false);
+        }
+
         if (!empty($data['configurator']['forms'])) {
             update_option('klantly_configurator_forms', wp_json_encode($data['configurator']['forms']), false);
         }
@@ -305,6 +315,7 @@ class Klantly_Connection {
             $data['chat_widget'] ?? null,
             $data['appointment_widget'] ?? null,
             $data['service_widget'] ?? null,
+            $data['newsletter_signup'] ?? null,
             $data['configurator'] ?? null,
             $data['tracking_token'] ?? null,
         ]));
@@ -355,6 +366,20 @@ class Klantly_Connection {
             if (isset($data['service_widget'][$flag])) {
                 $data['service_widget'][$flag] = (bool) $data['service_widget'][$flag];
             }
+        }
+        // Nieuwsbrief-inschrijfformulier: script-URL host-gepind, de referentie op
+        // FORMAAT gecontroleerd (24 kleine letters en cijfers; ruimer toegestaan
+        // voor als Klantly hem ooit verlengt). Hij landt in een data-attribuut en
+        // komt ook uit het browser-fallback-blob.
+        if (isset($data['newsletter_signup']['script_url'])) {
+            $data['newsletter_signup']['script_url'] = self::allowed_remote_url($data['newsletter_signup']['script_url']);
+        }
+        if (isset($data['newsletter_signup']['form_reference'])) {
+            $reference = strtolower(trim(sanitize_text_field((string) $data['newsletter_signup']['form_reference'])));
+            $data['newsletter_signup']['form_reference'] = preg_match('/^[a-z0-9]{16,64}$/', $reference) ? $reference : '';
+        }
+        if (isset($data['newsletter_signup']['enabled'])) {
+            $data['newsletter_signup']['enabled'] = (bool) $data['newsletter_signup']['enabled'];
         }
         if (isset($data['tracking_token'])) {
             $data['tracking_token'] = sanitize_text_field((string) $data['tracking_token']);

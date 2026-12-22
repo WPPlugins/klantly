@@ -12,6 +12,7 @@ class Klantly_Elementor_Loader {
     public static function register($widgets_manager): void {
         require_once KLANTLY_PLUGIN_DIR . 'elementor/widget-appointment.php';
         require_once KLANTLY_PLUGIN_DIR . 'elementor/widget-service.php';
+        require_once KLANTLY_PLUGIN_DIR . 'elementor/widget-newsletter.php';
         require_once KLANTLY_PLUGIN_DIR . 'elementor/widget-configurator.php';
         require_once KLANTLY_PLUGIN_DIR . 'elementor/widget-configurator-button.php';
         require_once KLANTLY_PLUGIN_DIR . 'elementor/widget-chat.php';
@@ -19,6 +20,7 @@ class Klantly_Elementor_Loader {
         $widgets = [
             new Klantly_Elementor_Appointment_Widget(),
             new Klantly_Elementor_Service_Widget(),
+            new Klantly_Elementor_Newsletter_Widget(),
             new Klantly_Elementor_Configurator_Widget(),
             new Klantly_Elementor_Configurator_Button_Widget(),
             new Klantly_Elementor_Chat_Widget(),
